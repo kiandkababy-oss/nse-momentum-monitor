@@ -1,0 +1,42 @@
+name: Daily NSE Momentum Scan
+
+on:
+  schedule:
+    # Mon-Fri at 10:45 UTC = 4:15 PM IST
+    - cron: '45 10 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-scanner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run NSE Momentum Scanner
+        run: python scanner.py
+
+      - name: Commit and push updated stocks.json
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add stocks.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update daily top 30 NSE momentum stocks" && git push)
+
+      - name: Send Top 10 Telegram Alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DASHBOARD_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+        run: python notify_telegram.py

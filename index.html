@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NSE Daily Momentum Monitor (Delivery)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-border: #1f2a3d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 48px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .badge {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .meta { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+    .calc-box {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .calc-title { font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-bottom: 8px; }
+    .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field label { display: block; font-size: 0.7rem; color: var(--muted); margin-bottom: 3px; }
+    .field input {
+      width: 100%;
+      background: #0b0f17;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+    .tab {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #0b0f17;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .search-row input, .search-row select {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+    }
+    .search-row input { flex: 1; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .sym-wrap { display: flex; align-items: center; gap: 8px; }
+    .rank-pill {
+      background: #1e293b;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+    .sym { font-size: 1rem; font-weight: 700; color: #fff; }
+    .cname { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .price-box { text-align: right; }
+    .cmp { font-size: 0.98rem; font-weight: 700; }
+    .chg-pos { font-size: 0.75rem; color: var(--green); }
+    .chg-neg { font-size: 0.75rem; color: var(--red); }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      background: #0b0f17;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .m-item span { display: block; font-size: 0.68rem; color: var(--muted); }
+    .m-item strong { font-size: 0.82rem; }
+    .entry-c { color: var(--accent); }
+    .sl-c { color: var(--red); }
+    .tgt-c { color: var(--green); }
+    .catalyst {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      margin-top: 9px;
+      line-height: 1.35;
+    }
+    .qty-bar {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--amber);
+    }
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .star-btn.saved { color: #facc15; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1>NSE Momentum Delivery Top 30</h1>
+      <span class="badge" id="lastUpdatedBadge">Loading...</span>
+    </div>
+    <div class="meta" id="universeMeta">Full NSE EQ Universe Scanner • Non-Intraday CNC Swing</div>
+  </header>
+
+  <div class="calc-box">
+    <div class="calc-title">Groww CNC Staggered Position Sizing (50% + 50%)</div>
+    <div class="calc-grid">
+      <div class="field">
+        <label>Total Capital (₹)</label>
+        <input type="number" id="capitalInput" value="100000" oninput="renderStocks()" />
+      </div>
+      <div class="field">
+        <label>Max Risk / Trade (₹)</label>
+        <input type="number" id="riskInput" value="1500" oninput="renderStocks()" />
+      </div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <button class="tab active" onclick="setTier('ALL', this)">All 30</button>
+    <button class="tab" onclick="setTier('1', this)">Tier 1 (#1–10)</button>
+    <button class="tab" onclick="setTier('2', this)">Tier 2 (#11–20)</button>
+    <button class="tab" onclick="setTier('3', this)">Tier 3 (#21–30)</button>
+    <button class="tab" onclick="setTier('STAR', this)">★ Shortlist</button>
+  </div>
+
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="Search symbol (e.g. BEL, BSE)..." oninput="renderStocks()" />
+    <select id="priceFilter" onchange="renderStocks()">
+      <option value="ALL">All Prices</option>
+      <option value="UNDER1500">Under ₹1,500</option>
+      <option value="1500TO5000">₹1,500–₹5,000</option>
+      <option value="ABOVE5000">Above ₹5,000</option>
+    </select>
+  </div>
+
+  <div id="stockList"></div>
+
+  <script>
+    let STOCKS = [];
+    let activeTier = "ALL";
+    let savedSymbols = JSON.parse(localStorage.getItem("nse_saved_stars") || "[]");
+
+    function toggleStar(sym) {
+      if (savedSymbols.includes(sym)) {
+        savedSymbols = savedSymbols.filter(s => s !== sym);
+      } else {
+        savedSymbols.push(sym);
+      }
+      localStorage.setItem("nse_saved_stars", JSON.stringify(savedSymbols));
+      renderStocks();
+    }
+
+    function setTier(tier, btn) {
+      activeTier = tier;
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      renderStocks();
+    }
+
+    function renderStocks() {
+      const container = document.getElementById("stockList");
+      const query = document.getElementById("searchInput").value.trim().toUpperCase();
+      const priceMode = document.getElementById("priceFilter").value;
+      const capital = Math.max(1000, Number(document.getElementById("capitalInput").value) || 100000);
+      const maxRisk = Math.max(100, Number(document.getElementById("riskInput").value) || 1500);
+      const maxPerStockCap = capital * 0.10;
+
+      const filtered = STOCKS.filter(s => {
+        if (activeTier === "STAR" && !savedSymbols.includes(s.symbol)) return false;
+        if (["1", "2", "3"].includes(activeTier) && String(s.tier) !== activeTier) return false;
+        if (query && !s.symbol.includes(query) && !s.name.toUpperCase().includes(query)) return false;
+        if (priceMode === "UNDER1500" && s.cmp >= 1500) return false;
+        if (priceMode === "1500TO5000" && (s.cmp < 1500 || s.cmp > 5000)) return false;
+        if (priceMode === "ABOVE5000" && s.cmp <= 5000) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="card" style="text-align:center;color:#94a3b8;">No matching stocks found.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(s => {
+        const riskPerShare = Math.max(1, s.entry - s.sl);
+        const riskQty = Math.floor(maxRisk / riskPerShare);
+        const capQty = Math.floor(maxPerStockCap / s.cmp);
+        const totalQty = Math.max(1, Math.min(riskQty, capQty));
+        const t1Qty = Math.max(1, Math.ceil(totalQty / 2));
+        const t2Qty = Math.max(0, totalQty - t1Qty);
+        const isStar = savedSymbols.includes(s.symbol);
+        const chgClass = s.changePct >= 0 ? "chg-pos" : "chg-neg";
+        const chgSign = s.changePct >= 0 ? "+" : "";
+
+        return `
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="sym-wrap">
+                  <span class="rank-pill">#${s.rank}</span>
+                  <span class="sym">${s.symbol}</span>
+                  <button class="star-btn ${isStar ? 'saved' : ''}" onclick="toggleStar('${s.symbol}')">${isStar ? '★' : '☆'}</button>
+                </div>
+                <div class="cname">${s.name} • Score ${s.score}/100</div>
+              </div>
+              <div class="price-box">
+                <div class="cmp">₹${s.cmp.toLocaleString('en-IN')}</div>
+                <div class="${chgClass}">${chgSign}${s.changePct}%</div>
+              </div>
+            </div>
+
+            <div class="metrics">
+              <div class="m-item"><span>Entry Zone</span><strong class="entry-c">${s.entryZone}</strong></div>
+              <div class="m-item"><span>Stop-Loss</span><strong class="sl-c">₹${s.sl.toLocaleString('en-IN')}</strong></div>
+              <div class="m-item"><span>Target (1:2)</span><strong class="tgt-c">₹${s.target.toLocaleString('en-IN')}</strong></div>
+            </div>
+
+            <div class="catalyst">${s.catalyst}</div>
+
+            <div class="qty-bar">
+              <span>Total Qty: <strong>${totalQty}</strong> (₹${(totalQty * s.cmp).toLocaleString('en-IN', {maximumFractionDigits:0})})</span>
+              <span>Buy: <strong>${t1Qty} now</strong> + <strong>${t2Qty} @ +3.5%</strong></span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadDailyStocks() {
+      try {
+        const res = await fetch(`./stocks.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error("Failed to load stocks.json");
+        const payload = await res.json();
+        STOCKS = payload.stocks || [];
+        document.getElementById("lastUpdatedBadge").textContent = payload.updatedAt || "Live";
+        if (payload.scannedUniverse) {
+          document.getElementById("universeMeta").textContent =
+            `Scanned ${payload.scannedUniverse} NSE EQ • ${payload.qualifiedCount} Qualified • Top 30 CNC`;
+        }
+        renderStocks();
+      } catch (err) {
+        document.getElementById("lastUpdatedBadge").textContent = "Offline";
+        console.error(err);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", loadDailyStocks);
+  </script>
+</body>
+</html>
